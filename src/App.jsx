@@ -10,13 +10,15 @@ class App extends Component {
     super(props);
 
     this.state = {
-      cartItems: []
+      cartItems: [],
+      coupon: 0,
+      totalPrice: 0
     };
   }
 
   handleAddToCart = (productObject) => {
     this.setState((prev) => {
-      const exist = prev.cartItems.find(item => item.id === productObject.id);
+      const exist = prev.cartItems.some(item => item.id === productObject.id);
 
       if (exist) {
         return {
@@ -33,7 +35,9 @@ class App extends Component {
           ...prev.cartItems
         ]
       }
-    })
+    }, () => {
+    this.handleTotal(this.state.cartItems, this.state.coupon); //callback ensures that handleTotal() runs after the cart state has been updated.
+  })
   }
 
   handleRemoveFromCart = (id) => {
@@ -50,9 +54,33 @@ class App extends Component {
         cartItems: prev.cartItems.map(item => item.id === id
           ? { ...item, quantity: item.quantity - 1 }
           : item
-    )}
+        )
+      }
+    }, () => {
+      this.handleTotal(this.state.cartItems, this.state.coupon); //callback ensures that handleTotal() runs after the cart state has been updated.
+    })
+  }
+
+  handleCouponChange = (event) => {
+    const selectedCoupon = Number(event.target.value);
+    this.setState({
+      coupon: selectedCoupon
     })
 
+    this.handleTotal(this.state.cartItems, selectedCoupon);
+  }
+
+  handleTotal = (newCart, tempCoupon) => {
+    const total = newCart.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0
+    );
+
+    const discount = total * (tempCoupon / 100);
+
+    this.setState({
+      totalPrice: total - discount
+    });
   }
 
   render() {
@@ -71,7 +99,8 @@ class App extends Component {
           </div>
 
           <div className="cart-container">
-            <ProductList cartItems={this.state.cartItems} />
+            <ProductList cartItems={this.state.cartItems} coupon={this.state.coupon} 
+            applyCoupon={this.handleCouponChange} totalPrice={this.state.totalPrice}/>
           </div>
         </div>
       </div>
@@ -80,3 +109,6 @@ class App extends Component {
 }
 
 export default App;
+
+//some() return either true or false but find() return an object or element
+// In a class component, you can pass a callback as the second argument to setState(). The callback executes after React has updated the state and committed the update.
